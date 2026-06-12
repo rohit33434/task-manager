@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Task Manager</title>
+</head>
+<body>
+
+<h2>Register</h2>
+<input id="ruser" placeholder="username">
+<input id="rpass" type="password" placeholder="password">
+<button onclick="register()">Register</button>
+
+<h2>Login</h2>
+<input id="luser" placeholder="username">
+<input id="lpass" type="password">
+<button onclick="login()">Login</button>
+
+<hr>
+
+<h2>Tasks</h2>
+<input id="task">
+<button onclick="addTask()">Add</button>
+
+<div id="list"></div>
+
+<script>
+let token = "";
+
+function register(){
+  fetch("/api/auth/register", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({
+      username:ruser.value,
+      password:rpass.value
+    })
+  }).then(r=>r.text()).then(alert);
+}
+
+function login(){
+  fetch("/api/auth/login", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({
+      username:luser.value,
+      password:lpass.value
+    })
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    token = data.token;
+    load();
+  });
+}
+
+function addTask(){
+  fetch("/api/tasks", {
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "Authorization": token
+    },
+    body: JSON.stringify({ title: task.value })
+  }).then(load);
+}
+
+function load(){
+  fetch("/api/tasks", {
+    headers:{ "Authorization": token }
+  })
+  .then(r=>r.json())
+  .then(data=>{
+    list.innerHTML = data.map(t =>
+      `<p>${t.title} <button onclick="del('${t._id}')">X</button></p>`
+    ).join("");
+  });
+}
+
+function del(id){
+  fetch("/api/tasks/"+id,{
+    method:"DELETE",
+    headers:{ "Authorization": token }
+  }).then(load);
+}
+</script>
+
+</body>
+</html>
